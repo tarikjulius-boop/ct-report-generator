@@ -78,6 +78,10 @@
   }
   .row { display: flex; gap: 10px; }
   .row .field { flex: 1; }
+  .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .label-row label { margin-bottom: 4px; }
+  .mic { padding: 2px 10px; font-size: 11.5px; font-weight: 600; }
+  .mic.active { background: #b02a37; border-color: #8f222c; color: #fff; }
   .checks { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0 12px; }
   .checks label { font-weight: 500; color: var(--ink); display: flex; align-items: center; gap: 6px; margin: 0; }
   .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -222,14 +226,20 @@
         <button type="button" id="btnClear">Clear findings</button>
       </div>
       <div class="field">
-        <label for="findings">Findings</label>
+        <div class="label-row">
+          <label for="findings">Findings</label>
+          <button type="button" class="mic" data-target="findings">🎙 Dictate</button>
+        </div>
         <textarea id="findings" rows="12" placeholder="Organized findings by anatomical region&hellip;"></textarea>
       </div>
       <div class="field">
-        <label for="impression">Impression</label>
+        <div class="label-row">
+          <label for="impression">Impression</label>
+          <button type="button" class="mic" data-target="impression">🎙 Dictate</button>
+        </div>
         <textarea id="impression" rows="5" placeholder="Numbered summary of clinically relevant results&hellip;"></textarea>
       </div>
-      <p class="hint">Tip: enter findings first, then click <b>Generate</b>. If the impression is left blank, it will default to &ldquo;No acute abnormality&rdquo; phrasing for normal exams or a summary line for abnormal ones.</p>
+      <p class="hint">You can type, paste, or dictate findings. Tip: enter findings first, then click <b>Generate</b>. If the impression is left blank, it will default to &ldquo;No acute abnormality&rdquo; phrasing for normal exams or a summary line for abnormal ones.</p>
     </div>
 
     <div class="btns">
@@ -605,6 +615,75 @@
       "SAMPLE REPORT — for demonstration and educational purposes only.",
       "Not a medical record. Not for diagnosis, treatment, or billing."
     ].join("\n");
+  }
+
+  // ---------- Dictation (Web Speech API) ----------
+  var Dictation = (function () {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var active = null;
+
+    function toggle(btn) {
+      if (!SR) {
+        show("Dictation needs Edge or Chrome — alternatively press Win+H anywhere in Windows to dictate");
+        return;
+      }
+      if (active && active.btn === btn) { stop(); return; }
+      if (active) stop();
+      start(btn);
+    }
+
+    function start(btn) {
+      var rec = new SR();
+      rec.continuous = true;
+      rec.interimResults = false;
+      rec.lang = navigator.language || "en-US";
+      var target = $(btn.getAttribute("data-target"));
+
+      rec.onresult = function (e) {
+        var text = "";
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) text += e.results[i][0].transcript;
+        }
+        text = text.trim();
+        if (!text) return;
+        target.value = (target.value ? target.value.replace(/\s+$/, "") + " " : "") + text;
+      };
+      rec.onerror = function (e) {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          show("Microphone blocked — allow mic access in the browser address bar");
+        } else if (e.error === "no-speech") {
+          show("No speech detected — still listening");
+          return;
+        } else if (e.error !== "aborted") {
+          show("Dictation error: " + e.error);
+        }
+        stop();
+      };
+      rec.onend = function () {
+        if (active && active.rec === rec) stop();
+      };
+
+      try { rec.start(); } catch (err) { show("Could not start the microphone"); return; }
+      active = { rec: rec, btn: btn, target: target };
+      btn.classList.add("active");
+      btn.textContent = "⏹ Stop";
+      show("Listening… speak your findings, then click ⏹ Stop (allow microphone access if asked)");
+    }
+
+    function stop() {
+      if (!active) return;
+      try { active.rec.stop(); } catch (e) { /* already stopped */ }
+      active.btn.classList.remove("active");
+      active.btn.textContent = "🎙 Dictate";
+      active = null;
+    }
+
+    return { toggle: toggle, stop: stop };
+  })();
+
+  var mics = document.querySelectorAll(".mic");
+  for (var m = 0; m < mics.length; m++) {
+    mics[m].addEventListener("click", function () { Dictation.toggle(this); });
   }
 
   // ---------- Wire up ----------
