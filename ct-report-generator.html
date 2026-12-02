@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CT Report Generator (Sample)</title>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --panel: #ffffff;
+    --ink: #1f2a33;
+    --muted: #5b6b78;
+    --accent: #0d6efd;
+    --accent-dark: #0a58ca;
+    --border: #d7dee5;
+    --ok: #198754;
+    --warn: #b02a37;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header {
+    background: #102c4c;
+    color: #fff;
+    padding: 18px 28px;
+  }
+  header h1 { margin: 0 0 4px; font-size: 20px; }
+  header p { margin: 0; font-size: 12.5px; color: #b9c9da; }
+  .wrap {
+    display: grid;
+    grid-template-columns: minmax(360px, 520px) 1fr;
+    gap: 20px;
+    padding: 20px 28px 40px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  @media (max-width: 980px) { .wrap { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px 22px;
+  }
+  .panel h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--muted);
+    margin: 0 0 12px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .field { margin-bottom: 12px; }
+  label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  input[type="text"], input[type="date"], select, textarea {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13.5px;
+    font-family: inherit;
+    background: #fbfcfd;
+  }
+  textarea { resize: vertical; min-height: 64px; line-height: 1.45; }
+  input:focus, select:focus, textarea:focus {
+    outline: 2px solid rgba(13,110,253,.25);
+    border-color: var(--accent);
+  }
+  .row { display: flex; gap: 10px; }
+  .row .field { flex: 1; }
+  .checks { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0 12px; }
+  .checks label { font-weight: 500; color: var(--ink); display: flex; align-items: center; gap: 6px; margin: 0; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  button {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button:hover { background: #eef2f6; }
+  button.primary { background: var(--accent); border-color: var(--accent-dark); color: #fff; }
+  button.primary:hover { background: var(--accent-dark); }
+  .hint { font-size: 11.5px; color: var(--muted); margin: 6px 0 0; }
+
+  /* Report preview styled like a printed document */
+  #reportWrap { min-height: 300px; }
+  .report {
+    background: #fff;
+    border: 1px solid var(--border);
+    padding: 34px 42px;
+    font-family: "Times New Roman", Georgia, serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #111;
+  }
+  .report .r-head { text-align: center; border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 14px; }
+  .report .r-facility { font-size: 17px; font-weight: bold; letter-spacing: .04em; }
+  .report .r-dept { font-size: 12.5px; color: #333; }
+  .report .r-title { text-align: center; font-weight: bold; font-size: 15px; margin: 12px 0 6px; text-decoration: underline; }
+  .report table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 13px; }
+  .report td { padding: 2px 4px; vertical-align: top; }
+  .report td.k { width: 130px; font-weight: bold; white-space: nowrap; }
+  .report h3 { font-size: 13.5px; margin: 14px 0 4px; text-transform: uppercase; letter-spacing: .03em; }
+  .report p { margin: 0 0 8px; white-space: pre-wrap; }
+  .report .sig { margin-top: 26px; }
+  .report .foot {
+    margin-top: 24px; border-top: 1px solid #999; padding-top: 8px;
+    font-size: 10.5px; color: #444; font-family: Arial, sans-serif;
+  }
+  .banner {
+    background: #fff8e1; border: 1px solid #e6c860; color: #6b5410;
+    padding: 8px 12px; border-radius: 6px; font-size: 12.5px; margin-bottom: 14px;
+  }
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: #102c4c; color: #fff; padding: 10px 18px; border-radius: 8px;
+    font-size: 13px; display: none; z-index: 50;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>CT Report Generator</h1>
+  <p>Sample / educational tool — output is a demonstration document, not a medical record.</p>
+</header>
+
+<div class="wrap">
+  <!-- ============ INPUT PANEL ============ -->
+  <div>
+    <div class="panel">
+      <h2>Patient &amp; Exam</h2>
+      <div class="row">
+        <div class="field">
+          <label for="ptName">Patient name</label>
+          <input type="text" id="ptName" placeholder="DOE, JOHN">
+        </div>
+        <div class="field" style="max-width:120px">
+          <label for="ptMRN">MRN</label>
+          <input type="text" id="ptMRN" placeholder="0012345">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="ptDOB">Date of birth</label>
+          <input type="date" id="ptDOB">
+        </div>
+        <div class="field" style="max-width:110px">
+          <label for="ptSex">Sex</label>
+          <select id="ptSex">
+            <option value=""></option>
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="examType">Exam type</label>
+          <select id="examType">
+            <option>CT Head without contrast</option>
+            <option>CT Head with and without contrast</option>
+            <option>CT Chest with contrast</option>
+            <option>CT Chest without contrast</option>
+            <option>CT Abdomen/Pelvis with contrast</option>
+            <option>CT Abdomen/Pelvis without contrast</option>
+            <option>CT Cervical Spine without contrast</option>
+            <option>CT Lumbar Spine without contrast</option>
+            <option>CT Sinuses without contrast</option>
+            <option>CT Maxillofacial without contrast</option>
+            <option>CT Neck with contrast</option>
+            <option>CTA Chest (Pulmonary Embolism protocol)</option>
+            <option>CT Angiogram Abdomen</option>
+            <option>CT Urogram</option>
+            <option>Custom&hellip;</option>
+          </select>
+        </div>
+        <div class="field" id="customExamWrap" style="display:none">
+          <label for="customExam">Custom exam title</label>
+          <input type="text" id="customExam" placeholder="CT &hellip;">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="examDate">Date of exam</label>
+          <input type="date" id="examDate">
+        </div>
+        <div class="field">
+          <label for="referrer">Referring provider</label>
+          <input type="text" id="referrer" placeholder="Dr. A. Smith, MD">
+        </div>
+      </div>
+      <div class="field">
+        <label for="indication">Clinical indication / history</label>
+        <textarea id="indication" rows="2" placeholder="e.g. 54-year-old male with acute onset of chest pain and shortness of breath&hellip;"></textarea>
+      </div>
+      <div class="field">
+        <label for="comparison">Comparison studies</label>
+        <input type="text" id="comparison" placeholder="e.g. CT chest 12 Mar 2023 (prior) — leave blank if none">
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:20px">
+      <h2>Findings &amp; Impression</h2>
+      <div class="btns" style="margin:0 0 12px">
+        <button type="button" id="btnNormal">Insert normal findings for this exam</button>
+        <button type="button" id="btnSample">Load sample case</button>
+        <button type="button" id="btnClear">Clear findings</button>
+      </div>
+      <div class="field">
+        <label for="findings">Findings</label>
+        <textarea id="findings" rows="12" placeholder="Organized findings by anatomical region&hellip;"></textarea>
+      </div>
+      <div class="field">
+        <label for="impression">Impression</label>
+        <textarea id="impression" rows="5" placeholder="Numbered summary of clinically relevant results&hellip;"></textarea>
+      </div>
+      <p class="hint">Tip: enter findings first, then click <b>Generate</b>. If the impression is left blank, it will default to &ldquo;No acute abnormality&rdquo; phrasing for normal exams or a summary line for abnormal ones.</p>
+    </div>
+
+    <div class="btns">
+      <button class="primary" type="button" id="btnGenerate">Generate report</button>
+      <button type="button" id="btnCopy">Copy report text</button>
+      <button type="button" id="btnDownload">Download report (.txt)</button>
+      <button type="button" id="btnPrint">Print / Save as PDF</button>
+    </div>
+  </div>
+
+  <!-- ============ PREVIEW PANEL ============ -->
+  <div class="panel" id="reportWrap">
+    <h2>Report Preview</h2>
+    <div class="banner">This tool produces <b>sample</b> reports for teaching, templates, and demonstration only. It must not be used to create or alter real patient records.</div>
+    <div id="preview" class="report">
+      <p style="color:#8a97a3;font-family:'Segoe UI',sans-serif;font-size:13px">
+        Fill in the form on the left and click <b>Generate report</b>. A formatted radiology-style report will appear here.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- Exam technique templates ----------
+  var TECHNIQUE = {
+    "CT Head without contrast":
+      "Multidetector CT images of the head were acquired without intravenous contrast. " +
+      "Axial images were reconstructed using brain and subdural windows; coronal and sagittal reformats were reviewed.",
+    "CT Head with and without contrast":
+      "Multidetector CT images of the head were acquired before and after intravenous contrast administration. " +
+      "Axial images were reconstructed using brain, subdural, and contrast windows with coronal and sagittal reformats.",
+    "CT Chest with contrast":
+      "Multidetector CT images of the chest were acquired following intravenous contrast administration. " +
+      "Axial images were reconstructed using mediastinal and lung windows; coronal and sagittal reformats were reviewed.",
+    "CT Chest without contrast":
+      "Multidetector CT images of the chest were acquired without intravenous contrast. " +
+      "Axial images were reconstructed using mediastinal and lung windows; coronal and sagittal reformats were reviewed.",
+    "CT Abdomen/Pelvis with contrast":
+      "Multidetector CT images of the abdomen and pelvis were acquired during the portal venous phase following " +
+      "intravenous contrast administration. Axial images were reconstructed with coronal and sagittal reformats.",
+    "CT Abdomen/Pelvis without contrast":
+      "Multidetector CT images of the abdomen and pelvis were acquired without intravenous contrast. " +
+      "Axial images were reconstructed with coronal and sagittal reformats.",
+    "CT Cervical Spine without contrast":
+      "Multidetector CT images of the cervical spine were acquired without intravenous contrast. " +
+      "Axial images with sagittal and coronal reformats were reviewed using bone and soft tissue windows.",
+    "CT Lumbar Spine without contrast":
+      "Multidetector CT images of the lumbar spine were acquired without intravenous contrast. " +
+      "Axial images with sagittal and coronal reformats were reviewed using bone and soft tissue windows.",
+    "CT Sinuses without contrast":
+      "Multidetector CT images of the paranasal sinuses were acquired without intravenous contrast. " +
+      "Axial images with coronal and sagittal reformats were reviewed using bone windows.",
+    "CT Maxillofacial without contrast":
+      "Multidetector CT images of the maxillofacial region were acquired without intravenous contrast. " +
+      "Axial images with coronal and sagittal reformats were reviewed using bone windows.",
+    "CT Neck with contrast":
+      "Multidetector CT images of the neck were acquired following intravenous contrast administration. " +
+      "Axial images with coronal and sagittal reformats were reviewed using soft tissue and bone windows.",
+    "CTA Chest (Pulmonary Embolism protocol)":
+      "CT angiography of the chest was performed with bolus-timed intravenous contrast targeting the pulmonary arteries. " +
+      "Axial images were reconstructed using mediastinal and lung windows with multiplanar reformats.",
+    "CT Angiogram Abdomen":
+      "CT angiography of the abdomen was performed with bolus-timed intravenous contrast targeting the arterial phase. " +
+      "Axial images were reconstructed with multiplanar reformats and maximum intensity projections.",
+    "CT Urogram":
+      "Multidetector CT of the abdomen and pelvis was acquired in multiphase fashion including non-contrast, " +
+      "nephrographic, and delayed excretory phases following intravenous contrast administration."
+  };
+
+  // ---------- Normal findings templates ----------
+  var NORMAL = {
+    head:
+      "The brain parenchyma is normal in attenuation without evidence of hemorrhage, mass effect, or territorial infarct. " +
+      "The ventricles and cisterns are normal in size and configuration. No midline shift. " +
+      "No extra-axial fluid collection. Calvarium and skull base are intact. The paranasal sinuses and mastoid air cells are clear. " +
+      "The orbits and visualized orbits/soft tissues are unremarkable.",
+
+    chest:
+      "The lungs are well expanded and clear. No focal consolidation, pulmonary nodule, or mass. " +
+      "No pleural effusion or pneumothorax. Central airways are patent. Heart size is normal. " +
+      "No mediastinal or hilar lymphadenopathy. Visualized osseous structures are unremarkable. " +
+      "No suspicious lytic or sclerotic osseous lesion.",
+
+    abdomenPelvis:
+      "The liver demonstrates homogeneous attenuation without focal lesion. The gallbladder is unremarkable without " +
+      "calcified calculus. The pancreas, spleen, and adrenal glands are unremarkable. " +
+      "The kidneys are normal in size and attenuation without hydronephrosis or obstructing calculus. " +
+      "No abdominal or pelvic lymphadenopathy, free fluid, or free air. Bowel loops demonstrate no concerning wall thickening " +
+      "or dilatation. Visualized osseous structures are unremarkable.",
+
+    spine:
+      "Vertebral body heights are maintained without compression deformity. Alignment is normal. " +
+      "No acute fracture, dislocation, or listhesis. Disc spaces are preserved. Facet joints are unremarkable. " +
+      "No paraspinal mass or abnormal soft tissue. Prevertebral soft tissues are within normal limits.",
+
+    sinus:
+      "The paranasal sinuses are well pneumatized with clear ethmoid, maxillary, frontal, and sphenoid sinuses. " +
+      "No mucosal thickening, air-fluid level, or opacification. Ostiomeatal complexes are patent. " +
+      "No bony erosion or destructive lesion. Nasal septum is midline without perforation.",
+
+    neck:
+      "The aerodigestive tract is patent without mass or stricture. The thyroid gland is unremarkable. " +
+      "No pathologic cervical lymphadenopathy. The carotid and vertebral vessels are patent. " +
+      "Visualized osseous structures of the cervical spine are unremarkable. Soft tissues are unremarkable.",
+
+    cta:
+      "The pulmonary arteries are well opacified to the subsegmental level. No filling defect to suggest pulmonary embolus. " +
+      "The cardiac chambers are normal in size. No pericardial effusion. The aorta is unremarkable. " +
+      "The lungs are clear without consolidation, effusion, or pneumothorax.",
+
+    angio:
+      "The abdominal aorta is normal in caliber without aneurysm or dissection. The celiac axis, SMA, renal arteries, " +
+      "and iliac vessels opacify normally without significant stenosis or occlusion. No active extravasation. " +
+      "The solid organs enhance normally without focal lesion.",
+
+    urogram:
+      "The kidneys are normal in size and enhancement without calculus, mass, or hydronephrosis. " +
+      "Prompt symmetric contrast excretion is seen. The renal collecting systems, ureters, and bladder are unremarkable " +
+      "without filling defect. No calcified calculus within the urinary tract. The bladder is unremarkable."
+  };
+
+  var NORMAL_IMPRESSION =
+    "No acute intracranial abnormality."; // placeholder replaced per-exam below
+
+  var NORMAL_IMPRESSION_BY_KEY = {
+    head: "1. No acute intracranial abnormality.",
+    chest: "1. No acute cardiopulmonary abnormality.",
+    abdomenPelvis: "1. No acute intra-abdominal abnormality.",
+    spine: "1. No acute fracture or dislocation. Degenerative change as above.",
+    sinus: "1. Clear paranasal sinuses.",
+    neck: "1. No acute abnormality within the neck.",
+    cta: "1. No pulmonary embolism.\n2. No acute cardiopulmonary abnormality.",
+    angio: "1. No significant vascular stenosis, aneurysm, or extravasation.",
+    urogram: "1. No calculus, mass, or obstructive uropathy."
+  };
+
+  var DEFAULT_IMPRESSION_BY_KEY = {
+    head: "1. " + "No acute intracranial hemorrhage or territorial infarct.",
+    chest: "1. Findings as above.",
+    abdomenPelvis: "1. Findings as above.",
+    spine: "1. Findings as above.",
+    sinus: "1. Findings as above.",
+    neck: "1. Findings as above.",
+    cta: "1. Findings as above.",
+    angio: "1. Findings as above.",
+    urogram: "1. Findings as above."
+  };
+
+  // ---------- Exam classification ----------
+  function classify(examTitle) {
+    var t = (examTitle || "").toLowerCase();
+    if (t.indexOf("custom") === 0) return "chest";
+    if (t.indexOf("pe protocol") !== -1 || t.indexOf("cta") !== -1) return "cta";
+    if (t.indexOf("angiogram") !== -1 || t.indexOf("angiograph") !== -1) return "angio";
+    if (t.indexOf("urogram") !== -1) return "urogram";
+    if (t.indexOf("head") !== -1) return "head";
+    if (t.indexOf("sinus") !== -1) return "sinus";
+    if (t.indexOf("maxillofacial") !== -1) return "sinus";
+    if (t.indexOf("neck") !== -1) return "neck";
+    if (t.indexOf("chest") !== -1) return "chest";
+    if (t.indexOf("abdomen") !== -1 || t.indexOf("pelvis") !== -1) return "abdomenPelvis";
+    if (t.indexOf("spine") !== -1) return "spine";
+    return "chest";
+  }
+
+  function currentExamTitle() {
+    return $("examType").value === "Custom"
+      ? ($("customExam").value.trim() || "CT examination")
+      : $("examType").value;
+  }
+
+  // ---------- Sample case data ----------
+  var SAMPLES = [
+    {
+      name: "DOE, JANE", mrn: "0074821", dob: "1971-04-12", sex: "Female",
+      exam: "CT Abdomen/Pelvis with contrast", date: todayStr(),
+      referrer: "Dr. M. Okafor, MD",
+      indication: "62-year-old female with progressively worsening right lower quadrant pain for 2 days, low-grade fever " +
+        "38.1 C, and leukocytosis (WBC 14.2). Clinical concern for acute appendicitis.",
+      comparison: "",
+      findings:
+        "The appendix is dilated measuring up to 12 mm in diameter, with wall thickening and mural hyperenhancement. " +
+        "An appendicolith measuring 7 mm is present at the base of the appendix. Periappendiceal fat stranding and " +
+        "a small volume of free fluid are noted in the right lower quadrant. There is no rim-enhancing fluid collection " +
+        "to suggest abscess formation, and no extraluminal gas to suggest perforation.\n\n" +
+        "The liver, gallbladder, pancreas, spleen, and adrenal glands are unremarkable. The kidneys are normal in size " +
+        "and enhancement without calculus or hydronephrosis. No mesenteric or retroperitoneal lymphadenopathy. " +
+        "No free air. The bowel loops are otherwise unremarkable. Visualized osseous structures and lung bases are unremarkable.",
+      impression:
+        "1. Acute appendicitis with periappendiceal inflammation and appendicolith. No evidence of perforation or abscess formation.\n" +
+        "2. No other acute abnormality."
+    },
+    {
+      name: "SMITH, ROBERT", mrn: "0031947", dob: "1954-11-30", sex: "Male",
+      exam: "CT Head without contrast", date: todayStr(),
+      referrer: "Dr. L. Chen, MD",
+      indication: "70-year-old male with sudden onset of left-sided weakness and facial droop 90 minutes prior to arrival. " +
+        "Stroke alert; last known well 08:15.",
+      comparison: "CT head 09 Aug 2024 (prior) — remote lacunar infarct.",
+      findings:
+        "There is a focal region of hypoattenuation involving the insular cortex and adjacent right middle cerebral " +
+        "artery territory, without hemorrhagic transformation. Hyperdense right middle cerebral artery sign is present. " +
+        "No acute intracranial hemorrhage. No mass effect or midline shift at this time. Chronic-appearing small vessel " +
+        "ischemic changes are noted in the periventricular white matter. Old lacunar infarct in the left basal ganglia, " +
+        "unchanged. Ventricles and cisterns are normal for age. No extra-axial collection. Calvarium is intact. " +
+        "Paranasal sinuses and mastoid air cells are clear.",
+      impression:
+        "1. Right MCA territory early ischemic change without hemorrhage. Hyperdense right MCA sign — correlate with " +
+        "CT angiography for large vessel occlusion.\n" +
+        "2. No acute intracranial hemorrhage.\n" +
+        "3. Chronic small vessel ischemic changes and old left basal ganglia lacunar infarct."
+    }
+  ];
+
+  function todayStr() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  // ---------- Helpers ----------
+  function ageFromDob(dob) {
+    if (!dob) return "";
+    var d = new Date(dob);
+    if (isNaN(d.getTime())) return "";
+    var now = new Date();
+    var a = now.getFullYear() - d.getFullYear();
+    var m = now.getMonth() - d.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
+    return a >= 0 ? a : "";
+  }
+
+  function fmtDate(s) {
+    if (!s) return "";
+    var d = new Date(s + (s.length === 10 ? "T00:00:00" : ""));
+    if (isNaN(d.getTime())) return s;
+    var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear();
+  }
+
+  function esc(text) {
+    return (text || "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function show(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.style.display = "none"; }, 2200);
+  }
+
+  // ---------- Build report ----------
+  var lastPlainText = "";
+
+  function buildReport() {
+    var examTitle = currentExamTitle();
+    var key = classify(examTitle);
+    var name = $("ptName").value.trim() || "SAMPLE, PATIENT";
+    var mrn = $("ptMRN").value.trim() || "—";
+    var dob = fmtDate($("ptDOB").value);
+    var age = ageFromDob($("ptDOB").value);
+    var sex = $("ptSex").value;
+    var examDate = fmtDate($("examDate").value || todayStr());
+    var referrer = $("referrer").value.trim() || "—";
+    var indication = $("indication").value.trim() || "Not provided.";
+    var comparison = $("comparison").value.trim();
+    var findings = $("findings").value.trim();
+    var impression = $("impression").value.trim();
+
+    if (!findings) {
+      findings = NORMAL[key];
+      if (!impression) impression = NORMAL_IMPRESSION_BY_KEY[key];
+    } else if (!impression) {
+      impression = DEFAULT_IMPRESSION_BY_KEY[key] || "1. Findings as above.";
+    }
+
+    var technique = TECHNIQUE[examTitle] ||
+      "Multidetector CT images of the region of interest were acquired with appropriate protocol. " +
+      "Axial images with multiplanar reformats were reviewed.";
+
+    var demoDob = dob || "—";
+    var demoSex = sex || "—";
+    var demoAge = age !== "" ? age + " years" : "—";
+
+    var html =
+      '<div class="r-head">' +
+      '<div class="r-facility">GENERAL HOSPITAL</div>' +
+      '<div class="r-dept">Department of Radiology &nbsp;&bull;&nbsp; 100 Sample Avenue &nbsp;&bull;&nbsp; Sampletown</div>' +
+      '<div class="r-dept">Phone (555) 000-0000 &nbsp;&bull;&nbsp; Fax (555) 000-0001</div>' +
+      "</div>" +
+      '<div class="r-title">COMPUTED TOMOGRAPHY REPORT</div>' +
+      "<table>" +
+      row("Patient", esc(name)) +
+      row("MRN", esc(mrn)) +
+      row("Date of Birth", esc(demoDob) + (age !== "" ? " &nbsp;(Age " + esc(age) + ")" : "")) +
+      row("Sex", esc(demoSex)) +
+      row("Date of Exam", esc(examDate)) +
+      row("Exam", esc(examTitle)) +
+      row("Referring Provider", esc(referrer)) +
+      "</table>" +
+      "<h3>Clinical Indication</h3>" +
+      "<p>" + esc(indication) + "</p>" +
+      "<h3>Comparison</h3>" +
+      "<p>" + esc(comparison || "None available.") + "</p>" +
+      "<h3>Technique</h3>" +
+      "<p>" + esc(technique) + "</p>" +
+      "<h3>Findings</h3>" +
+      "<p>" + esc(findings) + "</p>" +
+      "<h3>Impression</h3>" +
+      "<p>" + esc(impression) + "</p>" +
+      '<div class="sig"><p>Electronically signed by:</p>' +
+      "<p><b>Dr. R. Radiologist, MD</b><br>Staff Radiologist</p></div>" +
+      '<div class="foot">SAMPLE REPORT — generated for demonstration and educational purposes only. ' +
+      "This document is not a medical record, was not produced from real patient data, and must not be used for " +
+      "diagnosis, treatment, or billing. Any resemblance to actual persons or facilities is coincidental.</div>";
+
+    lastPlainText = toPlainText({
+      name: name, mrn: mrn, dob: demoDob, age: demoAge, sex: demoSex,
+      examDate: examDate, examTitle: examTitle, referrer: referrer,
+      indication: indication, comparison: comparison || "None available.",
+      technique: technique, findings: findings, impression: impression
+    });
+
+    $("preview").innerHTML = html;
+  }
+
+  function row(k, v) {
+    return '<tr><td class="k">' + k + ":</td><td>" + v + "</td></tr>";
+  }
+
+  function toPlainText(r) {
+    return [
+      "GENERAL HOSPITAL",
+      "Department of Radiology — 100 Sample Avenue, Sampletown",
+      "",
+      "COMPUTED TOMOGRAPHY REPORT",
+      "=============================================================",
+      "Patient:             " + r.name,
+      "MRN:                 " + r.mrn,
+      "Date of Birth:       " + r.dob + "   (Age: " + r.age + ")",
+      "Sex:                 " + r.sex,
+      "Date of Exam:        " + r.examDate,
+      "Exam:                " + r.examTitle,
+      "Referring Provider:  " + r.referrer,
+      "=============================================================",
+      "",
+      "CLINICAL INDICATION:",
+      r.indication,
+      "",
+      "COMPARISON:",
+      r.comparison,
+      "",
+      "TECHNIQUE:",
+      r.technique,
+      "",
+      "FINDINGS:",
+      r.findings,
+      "",
+      "IMPRESSION:",
+      r.impression,
+      "",
+      "",
+      "Electronically signed by: Dr. R. Radiologist, MD — Staff Radiologist",
+      "",
+      "---------------------------------------------------------------------",
+      "SAMPLE REPORT — for demonstration and educational purposes only.",
+      "Not a medical record. Not for diagnosis, treatment, or billing."
+    ].join("\n");
+  }
+
+  // ---------- Wire up ----------
+  $("examType").addEventListener("change", function () {
+    $("customExamWrap").style.display = this.value === "Custom" ? "" : "none";
+  });
+
+  $("btnNormal").addEventListener("click", function () {
+    var key = classify(currentExamTitle());
+    $("findings").value = NORMAL[key];
+    $("impression").value = NORMAL_IMPRESSION_BY_KEY[key];
+    show("Normal findings inserted for: " + currentExamTitle());
+  });
+
+  $("btnClear").addEventListener("click", function () {
+    $("findings").value = "";
+    $("impression").value = "";
+    show("Findings and impression cleared");
+  });
+
+  $("btnSample").addEventListener("click", function () {
+    var s = SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
+    $("ptName").value = s.name;
+    $("ptMRN").value = s.mrn;
+    $("ptDOB").value = s.dob;
+    $("ptSex").value = s.sex;
+    if (TECHNIQUE[s.exam]) { $("examType").value = s.exam; $("customExamWrap").style.display = "none"; }
+    else { $("examType").value = "Custom"; $("customExamWrap").style.display = ""; $("customExam").value = s.exam; }
+    $("examDate").value = s.date;
+    $("referrer").value = s.referrer;
+    $("indication").value = s.indication;
+    $("comparison").value = s.comparison;
+    $("findings").value = s.findings;
+    $("impression").value = s.impression;
+    show('Sample case loaded: "' + s.name + '"');
+  });
+
+  $("btnGenerate").addEventListener("click", function () {
+    buildReport();
+    show("Report generated — review the preview panel");
+  });
+
+  $("btnCopy").addEventListener("click", function () {
+    if (!lastPlainText) buildReport();
+    var done = function () { show("Report text copied to clipboard"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastPlainText).then(done, function () { fallbackCopy(done); });
+    } else {
+      fallbackCopy(done);
+    }
+  });
+
+  function fallbackCopy(done) {
+    var ta = document.createElement("textarea");
+    ta.value = lastPlainText;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); }
+    catch (e) { show("Copy failed — use Download instead"); }
+    document.body.removeChild(ta);
+  }
+
+  $("btnDownload").addEventListener("click", function () {
+    if (!lastPlainText) buildReport();
+    var name = $("ptName").value.trim().replace(/[^\w]+/g, "_") || "sample_patient";
+    var blob = new Blob([lastPlainText], { type: "text/plain;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "CT_report_" + name + "_" + todayStr() + ".txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    show("Report downloaded");
+  });
+
+  $("btnPrint").addEventListener("click", function () {
+    if (!lastPlainText) buildReport();
+    var w = window.open("", "_blank");
+    if (!w) { show("Pop-up blocked — allow pop-ups to print"); return; }
+    w.document.write(
+      "<html><head><title>CT Report (Sample)</title><style>" +
+      "body{font-family:'Times New Roman',Georgia,serif;font-size:14px;line-height:1.5;margin:40px;}" +
+      "</style></head><body>" + $("preview").innerHTML + "</body></html>"
+    );
+    w.document.close();
+    w.focus();
+    w.print();
+  });
+
+  $("ptDOB").value = "1968-06-15";
+  $("examDate").value = todayStr();
+})();
+</script>
+</body>
+</html>
