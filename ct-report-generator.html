@@ -146,7 +146,7 @@
   <!-- ============ INPUT PANEL ============ -->
   <div>
     <div class="panel">
-      <h2>Patient &amp; Exam</h2>
+      <h2>Patient &amp; Exam <span style="text-transform:none;font-weight:500;letter-spacing:0">— all fields optional</span></h2>
       <div class="row">
         <div class="field">
           <label for="ptName">Patient name</label>
@@ -474,7 +474,7 @@
     var a = now.getFullYear() - d.getFullYear();
     var m = now.getMonth() - d.getMonth();
     if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
-    return a >= 0 ? a : "";
+    return a >= 0 ? String(a) : "";
   }
 
   function fmtDate(s) {
@@ -486,7 +486,8 @@
   }
 
   function esc(text) {
-    return (text || "")
+    if (text === null || text === undefined) text = "";
+    return String(text)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
