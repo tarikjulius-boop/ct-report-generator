@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>United v Sunderland tactics</title>
+<meta name="claude:search" content="An interactive football tactics board for Manchester United v Sunderland at Old Trafford. Step through five animated tactical battles on a green pitch, make the decision a player faces, see what happens, drag players around, and tally who is winning each battle during the match. A match preview, coaching board and tactics lesson.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--turf:#0f5a37;--turf2:#0d5232;--deep:#08351f;--paper:#fff;--ink:#10231a;--mute:#4b5d54;--red:#c8102e;--ball:#ffe14a;--rule:#d5ded9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:var(--turf);color:#fff;font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,nav button{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+header,nav,main,footer{padding-inline:max(16px,calc(50vw - 620px))}
+header{padding-block:24px 14px}
+h1{font-size:clamp(32px,5vw,50px);text-wrap:balance}
+header p{margin:8px 0 0;max-width:68ch}
+nav{display:flex;gap:4px;overflow-x:auto;background:var(--deep)}
+nav button{flex:none;background:none;color:#fff;border:0;border-bottom:4px solid transparent;padding:4px 12px 0;min-height:50px;font-size:19px;font-weight:600}
+nav button[aria-current=true]{border-color:var(--ball);color:var(--ball)}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--ball);outline-offset:-3px}
+#side :focus-visible,#track :focus-visible{outline-color:#1749c9;outline-offset:2px}
+main{padding-block:20px 32px}
+#stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+#stage[hidden],#track[hidden]{display:none}
+svg{display:block;width:100%;max-height:80vh;touch-action:pan-y}
+#side,#track{background:var(--paper);color:var(--ink);padding:clamp(16px,2.4vw,26px);border-radius:4px}
+h2{font-size:32px}h3{font-size:22px;margin:20px 0 6px}
+#side p,#track p{margin:8px 0}
+#cap{font-size:18px;min-height:4.4em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);background:#fff;border-radius:4px;font-weight:600}
+.btn.go{background:var(--ink);color:#fff}.btn:disabled{opacity:.35;cursor:default}
+.btn[aria-pressed=true]{background:var(--ink);color:#fff}
+.opt{display:block;width:100%;text-align:left;margin:8px 0}
+.mute{color:var(--mute);font-size:15px}
+#side a,#track a{color:#1749c9}footer a{color:#fff}
+#verdict{border-top:3px solid var(--ink);margin-top:14px;padding-top:4px}
+#side ul{padding-left:18px;margin:6px 0}#side li{margin:5px 0}
+.tk{transition:transform .9s cubic-bezier(.4,0,.2,1),opacity .4s;cursor:grab;touch-action:none}
+.tk.drag{transition:none;cursor:grabbing}
+.tk text{font:600 2.9px "Barlow Condensed","Arial Narrow",sans-serif;text-anchor:middle;fill:#fff;stroke:#08351f;stroke-width:.7;paint-order:stroke;user-select:none;-webkit-user-select:none}
+.tk:focus-visible{outline:none}.tk:focus-visible circle,.tk.sel circle{stroke:var(--ball);stroke-width:.9}
+#ball{transition:transform .9s cubic-bezier(.4,0,.2,1);pointer-events:none}
+.duel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px;border-top:1px solid var(--rule);padding:16px 0}
+.duel h3,.duel p,.bar{grid-column:1/-1;margin:0!important}
+.bar{height:12px;display:flex;background:var(--rule)}.bar i{display:block;transition:width .3s}
+.bar i:first-child{background:var(--red)}.bar i:last-child{background:var(--ink)}
+.duel .u{background:var(--red);border-color:var(--red);color:#fff}
+footer{background:var(--deep);padding-block:24px 36px;font-size:15px}
+footer p{max-width:80ch;margin:0 0 10px}
+@media(max-width:820px){#stage{grid-template-columns:minmax(0,1fr);gap:12px}#cap{min-height:0}svg{max-height:none}.battle svg{position:sticky;top:0;z-index:2;background:var(--turf);max-height:44vh}}
+@media(prefers-reduced-motion:reduce){.tk,#ball,.bar i{transition:none}}
+</style></head><body>
+<header><h1>Where United v Sunderland will be won</h1>
+<p>Old Trafford, Wednesday 30 December, 19:30 GMT. United are 17th with 14 points, Sunderland 15th with 17. Learn five battles, make the call in each, then track them live.</p></header>
+<nav id="nav" aria-label="Sections"></nav>
+<main>
+<div id="stage"><svg id="pitch" role="group" aria-label="Tactics board. United attack up the screen."></svg><section id="side"></section></div>
+<section id="track" hidden></section>
+</main>
+<footer><p>The line-ups are predictions. Teams are due at 18:15 GMT. Player movements are teaching illustrations, not recorded match data, and the tactical readings are mine. The cited facts come from search summaries of the linked reports, whose full text I couldn't open.</p>
+<p id="src"></p></footer>
+<script>{
+const $=i=>document.getElementById(i);
+const S={
+ an:['The Analyst','https://theanalyst.com/articles/man-utd-vs-sunderland-prediction-premier-league-preview-12-26'],
+ si:['Sports Illustrated','https://www.si.com/soccer/man-utd-vs-sunderland-predicted-lineups-premier-league-12-30-26'],
+ mu:['Man Utd team news','https://www.manutd.com/en/news/team-news-for-united-v-sunderland-30-dec-2026'],
+ sa:['Sunderland AFC','https://www.safc.com/news/2026/december/29/le-bris-previews-sunderland-vs-man-united/'],
+ ws:['WhoScored line-ups','https://www.whoscored.com/news/PFeIS7is_EKZdLnc9u1Gvg/show/cng112-20261226-everton-vs-sunderland-confirmed-lineup-1798293477'],
+ so:['Sofascore, Everton 0-2 Sunderland','https://www.sofascore.com/news/everton-0-2-sunderland-angulo-and-sadiki-make-their-chances-count'],
+ pz:['PLZ Soccer','https://plzsoccer.com/news/everton-0-2-sunderland-angulo-and-sadiki-strike-at-everton-again-164'],
+ nb:['NBC Sports','https://www.nbcsports.com/soccer/live/manchester-united-vs-nottingham-forest-live-updates-score-goals-highlights-stats-2026-december-27'],
+ es:['ESPN, United 2-0 Forest','https://www.espn.com/soccer/report/_/gameId/401879195'],
+ pl:['Premier League analysis','https://www.premierleague.com/en/news/4763586/how-man-utd-could-line-up-under-mauricio-pochettino'],
+ ht:['The Hard Tackle','https://thehardtackle.com/round-up/2026/12/30/manchester-united-vs-sunderland-preview-prediction-probable-lineups-tactics-team-news-key-stats/'],
+ sg:['SportsGambler','https://www.sportsgambler.com/betting-tips/football/manchester-united-vs-sunderland-prediction-lineups-odds-2026-12-30/'],
+ mf:['United v Forest coverage','https://www.sofascore.com/football/match/manchester-united-nottingham-forest/osK'],
+ sk:['Sky Sports, May 2026','https://www.skysports.com/football/sunderland-vs-man-utd/report/531486']};
+const ln=k=>`<a href="${S[k][1]}">${S[k][0]}</a>`;
+// id:[name, team, x, y, role]
+const P={
+LAM:['Lammens','u',34,99,'Goalkeeper. He must judge when to leave his line for long throws and when to stay.'],
+MAZ:['Mazraoui','u',58,76,'Right-back. His overlap turns Mbeumo v Reinildo into two against one. Dalot is the alternative.'],
+MAG:['Maguire','u',42,82,'Centre-back. First contact on long balls and throws is his main job here.'],
+SHA:['Shaw','u',26,82,'Centre-back, and usually a left-back. He covers the grass behind Dorgu when attacks break down.'],
+DOR:['Dorgu','u',10,76,'Left-back. He gives United width, but leaves space behind. He took a knock against Forest and is expected to be fit.'],
+TIE:['Tielemans','u',42,66,'Midfield passer. He scored from a corner against Forest and must also fight for second balls.'],
+MAI:['Mainoo','u',26,66,'Midfielder. His forward runs can pull a Sunderland midfielder out of the block.'],
+MBE:['Mbeumo','u',58,50,'Right winger. Left-footed, so he drifts inside and leaves the touchline to his full-back.'],
+FER:['Fernandes','u',34,53,'Number 10 and set-piece taker. He looks for the space either side of Ahoka.'],
+LWX:['Cunha?','u',10,50,''],
+RAS:['Rashford','u',34,41,'Striker. United played direct to him against Forest. His runs stop the back three stepping out.'],
+ROE:['Roefs','s',34,4,'Goalkeeper. He can skip midfield with one long kick.'],
+MUK:['Mukiele','s',22,20,'Centre-back in the three. He covers behind Hume and attacks set pieces.'],
+DAN:['Danso','s',34,18,'Centre-back with a long throw. He also headed the late equaliser against Crystal Palace.'],
+ONI:["O'Nien",'s',46,20,"Centre-back in the three. He has to choose between helping Reinildo and guarding the middle."],
+HUM:['Hume','s',8,27,'Right wing-back. He defends as a fifth defender and is an outlet on the break.'],
+REI:['Reinildo','s',60,27,'Left wing-back. He is likely to face two United players at once.'],
+AHO:['Ahoka','s',34,31,'The only holding midfielder. Everything around Fernandes goes through him.'],
+DIA:['Diarra','s',22,37,'Midfield runner. He arrives quickly around loose balls.'],
+SAD:['Sadiki','s',46,37,'Midfield runner. He scored the second goal at Everton.'],
+ISI:['Isidor','s',28,47,'Striker. Le Bris says he should be ready to start after coming off the bench at Everton.'],
+FOF:['Fofana','s',42,47,'Forward. Le Bris wants him to step up with Angulo suspended. Tutierov, who started at Everton, is the alternative.']};
+const LW={Cunha:['Cunha?','Comes inside to combine with Fernandes and shoot. Reports conflict: some expect him to pass a fitness test, while others list him out.'],
+Mount:['Mount?','Drifts inside from the left and presses hard, as he did against Forest. He reportedly could not train on Tuesday, so he is a serious doubt.'],
+Lacey:['Lacey?','The young option, tipped to start by one outlet. He would give United a dribbler, with less experience of tracking Hume.']};
+const B=[
+{id:'second-balls',n:'Second balls',cam:19,key:'DAN ISI FOF DIA SAD MAI TIE SHA MAG FER RAS',
+ idea:"Sunderland's long pass is only half the plan. The real contest is for the loose ball that follows.",
+ st:[["United press high. Danso has the ball and few safe short passes, so he goes long.",{RAS:[34,25],FER:[43,31],MBE:[55,34],LWX:[14,34],TIE:[43,56],MAI:[25,56],SHA:[27,72],MAG:[41,72],ISI:[28,62],FOF:[41,60],DIA:[23,46],SAD:[45,46],DAN:[34,18]},[34,20]],
+ ["The ball is aimed at Isidor. He doesn't need to control it. He only has to stop Shaw heading it clear.",{ISI:[28,68],SHA:[27,72.5],DIA:[24,56],SAD:[43,55]},[29,65.5]],
+ ["It drops loose. Diarra, Sadiki and Fofana close in on Mainoo and Tielemans: three against two.",{DIA:[26,54],SAD:[41,54],FOF:[38,63],MAI:[25,61],TIE:[44,61]},[33,58]]],
+ zone:[33,58,9],who:"You are Pochettino. How do you fix the three against two?",
+ op:[["Drop Fernandes in to help",{FER:[33,54],TIE:[41,59]},[33,56],2,"Now it is three against three, and United win it facing forward. The cost is one fewer player waiting high up for the next attack."],
+ ["Keep Fernandes high and keep pressing",{FER:[43,30],SAD:[36,64],FOF:[41,70],DIA:[27,60]},[36,66],0,"Sadiki picks up the loose ball and runs straight at the centre-backs. The press only pays off if the long pass never gets away."],
+ ["Send both centre-backs at the ball",{SHA:[29,61],MAG:[37,61],FOF:[36,75]},[36,73],1,"It can work, but one missed header puts Fofana through with nobody behind. That is a big gamble so far from goal."]],
+ ev:[["Sunderland hit 31 long balls at Everton and completed 15. Everton hit 18.","so"],["Sunderland won that game 2-0 with only 37% of the ball.","so"]],
+ watch:"When Danso or Roefs goes long, ignore the header. Look at who reaches the ball next."},
+{id:'wide-overload',n:'Wide overload',cam:-3,key:'MBE MAZ REI ONI DAN FER RAS HUM DOR',
+ idea:"A back five has one man on each touchline. United can put two there, and somebody has to leave the middle to help.",
+ st:[["Mbeumo has the ball wide. Reinildo is tight to him, and Sunderland's block is set.",{MBE:[61,33],REI:[60,28],MAZ:[57,49],ONI:[46,17],DAN:[34,15],MUK:[22,17],HUM:[9,22],AHO:[36,27],SAD:[48,31],DIA:[23,30],RAS:[35,20],FER:[42,38],LWX:[16,29],DOR:[7,39],TIE:[45,48],MAI:[28,47],MAG:[42,60],SHA:[25,60],ISI:[30,44],FOF:[43,43]},[59.5,35]],
+ ["He carries it inside and takes Reinildo with him. Mazraoui runs into the space outside.",{MBE:[53,31],REI:[54,26],MAZ:[64,28]},[52,33]],
+ ["Mazraoui receives it free. O'Nien has to come across, which opens a gap next to Danso.",{MAZ:[64,18],ONI:[57,15],FER:[44,28],REI:[56,23]},[62.5,16.5]]],
+ zone:[46,14,7],who:"You are Mazraoui. What do you play?",
+ op:[["Cut it back into the gap for Fernandes",{FER:[46,15],DAN:[39,13]},[46,13],2,"The pass attacks exactly the space the overlap created. Fernandes arrives facing goal while the defenders are turning towards their own."],
+ ["Cross high for Rashford",{RAS:[35,11],DAN:[35,8.5],MUK:[28,10]},[36,6],0,"Rashford is outnumbered by tall centre-backs. This is the ball a back three wants to defend, and clearing it can start a counter."],
+ ["Go back and switch it to Dorgu",{TIE:[45,43],DOR:[7,24],HUM:[13,20],LWX:[19,21]},[8.5,22.5],1,"Good if it takes two quick passes, because Sunderland have shifted across. If it takes four, Hume is back in position."]],
+ ev:[["Pochettino's system uses wingers who come inside and full-backs who overlap aggressively.","pl"],["Hume and Reinildo provided Sunderland's width at Everton in front of a back three.","ht"]],
+ watch:"Count the players near the right touchline. When O'Nien leaves the middle, look for the run into his space."},
+{id:'fernandes-pocket',n:'Fernandes v Ahoka',cam:-3,key:'FER AHO TIE MAI DIA SAD RAS DAN ONI LWX',
+ idea:"Sunderland have one holding midfielder. Fernandes will move from side to side to make him choose what to leave open.",
+ st:[["Tielemans has the ball. Ahoka stands next to Fernandes, so the direct pass is closed.",{TIE:[43,54],MAI:[26,53],FER:[34,38],AHO:[34,33],SAD:[45,38],DIA:[23,38],RAS:[34,24],DAN:[34,18],ONI:[46,19],MUK:[22,19],MBE:[60,32],REI:[59,26],LWX:[11,32],HUM:[10,26],MAZ:[58,55],DOR:[9,52],MAG:[42,66],SHA:[25,66],ISI:[29,47],FOF:[41,47]},[43,52]],
+ ["Rashford runs at Danso and pins the back three deep. The gap in front of them grows.",{RAS:[34,17],DAN:[34,13],ONI:[45,15],MUK:[23,15]},[43,52]],
+ ["Mainoo goes forward and takes Diarra with him. Sadiki steps up to Tielemans, and Fernandes slips in behind him.",{MAI:[21,42],DIA:[21,37],SAD:[43,46],FER:[45,31],AHO:[37,31],TIE:[45,53]},[44,33]]],
+ zone:[45,29,7.5],who:"You are Le Bris. Who deals with Fernandes?",
+ op:[["O'Nien steps out of the back three",{ONI:[45,26.5],DAN:[37,14],MUK:[27,15],AHO:[39,29]},[44.5,29],2,"This is what the spare centre-back is for. O'Nien challenges while Danso and Mukiele still have Rashford two against one. It must be immediate, though."],
+ ["Ahoka follows him everywhere",{AHO:[44,28],LWX:[27,28],FER:[48,30],HUM:[17,25]},[28.5,27],0,"Fernandes has dragged the only holding midfielder away. The left winger walks into the centre and receives with a clear view of goal."],
+ ["Everyone drops to protect the box",{DAN:[34,9],ONI:[44,10],MUK:[24,10],AHO:[36,17],FER:[42,24],RAS:[34,13]},[41.5,22],1,"The box is safer, but Fernandes can turn, shoot or slide in a pass. It is survivable a few times, not for 90 minutes."]],
+ ev:[["Ahoka is expected as the single midfielder in front of the back three, in a 3-1-4-2 or 5-3-2.","ht"],["Rashford led the line against Forest and United played direct to him.","nb"]],
+ watch:"Each time Fernandes receives, check whether he is facing goal. If he often is, United are winning this one."},
+{id:'counter-attacks',n:'Counter-attacks',cam:28,key:'HUM DOR SHA MAG ISI FOF SAD MAI LWX',
+ idea:"United's full-backs create chances by going forward. Sunderland's best route to goal is the grass they leave.",
+ st:[["United attack down the left. Dorgu is almost as high as the winger, and Shaw is the cover.",{DOR:[7,34],LWX:[16,36],HUM:[12,31.5],SHA:[24,61],MAG:[42,62],MAI:[27,49],TIE:[43,50],MAZ:[60,45],FER:[33,35],MBE:[57,33],RAS:[36,31],ISI:[24,53],FOF:[43,54],SAD:[42,40],DIA:[24,40],AHO:[34,33],REI:[59,30]},[14.5,38]],
+ ["Hume wins it. Five United players are now ahead of the ball.",{HUM:[13,36],LWX:[18,34],DIA:[23,43]},[13.5,38.5]],
+ ["One pass down the side finds Isidor. Shaw is pulled wide, with Fofana and Sadiki running through the middle.",{ISI:[11,63],SHA:[17,67],FOF:[40,64],SAD:[31,54],MAG:[38,69],MAI:[24,56],DOR:[9,46],HUM:[15,45]},[11,65.5]]],
+ zone:[11,68,8],who:"You are Shaw, one against one. What do you do?",
+ op:[["Slow him down and push him wide",{SHA:[17,76],ISI:[9,74],MAI:[20,71],DOR:[11,64],TIE:[36,72],MAG:[34,80],FOF:[37,78]},[9,76.5],2,"Three seconds of delay lets Mainoo, Dorgu and Tielemans get back. You haven't won the ball, but you have killed the counter."],
+ ["Dive in and try to win it now",{SHA:[10,65],ISI:[19,76],MAG:[29,80],FOF:[42,79],SAD:[33,68]},[20,78],0,"If you miss, Isidor has a clear run and Maguire faces two attackers alone. Win it and you are a hero, but the odds are poor."],
+ ["Leave him and run back to the box",{SHA:[25,83],ISI:[9,80],MAG:[36,84],FOF:[38,80],SAD:[29,73]},[10,82],1,"The middle is covered, but Isidor gets to pick his cross unopposed. It is reasonable only if Maguire is badly outnumbered."]],
+ ev:[["Sunderland had less of the ball at Everton but the better shots: 1.59 to 0.46 on expected goals on target.","so"],["United let Forest have 11 second-half attempts while leading.","es"]],
+ watch:"When United lose the ball, look straight at Dorgu. If he is level with the winger, the counter is on."},
+{id:'set-pieces',n:'Throws and corners',cam:[-4,67,49],key:'DAN MUK ONI ISI MAG SHA LAM TIE DIA SAD',
+ idea:"In a tight game, dead balls may decide it. Danso's throw works like a corner, and United's corners just beat Forest.",
+ st:[["Danso has a throw-in deep in United's half. Sunderland crowd the near post, as they would for a corner.",{DAN:[0,85],MUK:[25,95],ONI:[31,93],ISI:[34,99],FOF:[41,93],DIA:[29,83],SAD:[42,82],AHO:[34,72],HUM:[12,78],REI:[48,64],MAG:[27,98],SHA:[33,96],LAM:[34,103],MAZ:[43,96],DOR:[14,87],TIE:[37,90],MAI:[25,90],FER:[31,87],MBE:[47,86],LWX:[17,80],RAS:[36,63]},[1,83.5]],
+ ["The throw is flat and hard to the near post. Mukiele only wants a flick, not a header at goal.",{MUK:[26,94],MAG:[27,98.5],ONI:[34,95.5]},[26.5,92]],
+ ["The flick sends it across the goalmouth. Isidor is close to Lammens, while Diarra and Sadiki wait for a clearance.",{ISI:[36,100],ONI:[38,96],SAD:[40,84],DIA:[29,85]},[33,93]]],
+ zone:[33,95,8],who:"You are United's set-piece coach. What is the plan for the next throw?",
+ op:[["Maguire attacks the first ball, two guard the edge",{MAG:[25,93],MUK:[27,95.5],TIE:[38,86],FER:[29,87.5]},[21,82],2,"Stop the flick and the routine is over. The two at the edge meet Diarra and Sadiki, so the clearance doesn't come straight back."],
+ ["Lammens comes out to punch everything",{LAM:[31,96],ISI:[33,99],ONI:[36,96]},[38,86],1,"A clean punch ends the danger. But he must get through a crowd, and if he is blocked the goal is empty."],
+ ["Everyone drops towards the goal line",{MAG:[29,101],SHA:[33,100],MAZ:[39,101],TIE:[36,98],MAI:[27,99],FER:[31,98],SAD:[39,87],DIA:[31,87]},[38,89],0,"Now nobody contests the flick or the edge of the box, and Lammens can't see. Sadiki gets a free shot."]],
+ ev:[["Both United goals against Forest came from corners.","mf"],["One report credits a Danso long throw for Sunderland's first goal at Everton. Another credits an O'Nien header.","pz"],["Sunderland conceded an average of 9.6 corners in their last five away games.","sg"]],
+ watch:"On a Danso throw, watch the first touch. At United corners, see who is left free around the penalty spot."}];
+const V=['line-ups',...B.map(b=>b.id),'track-it-live'],N=['Line-ups',...B.map(b=>b.n),'Track it live'];
+const KEY='mu-sun-tactics';let st={lw:'Cunha',pick:{},log:[]};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let v=0,step=0,sel='FER',pos={},prev={},ball=null,pball=null;
+// pitch
+const svg=$('pitch');let g='';
+for(let i=0;i<11;i++)if(i%2)g+=`<rect x="-3" y="${i*9.55}" width="74" height="9.55" fill="var(--turf2)"/>`;
+svg.innerHTML=g+`<g fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".35"><path d="M0 0H68V105H0ZM0 52.5H68M13.8 0V16.5H54.2V0M24.8 0V5.5H43.2V0M13.8 105V88.5H54.2V105M24.8 105V99.5H43.2V105M26.7 16.5A9.15 9.15 0 0 0 41.3 16.5M26.7 88.5A9.15 9.15 0 0 1 41.3 88.5M30.3 0V-2H37.7V0M30.3 105V107H37.7V105"/><circle cx="34" cy="52.5" r="9.15"/></g>
+<defs><pattern id="str" width="1.7" height="6" patternUnits="userSpaceOnUse" x="-.42"><rect width="1.7" height="6" fill="#fff"/><rect width=".85" height="6" fill="#c8102e"/></pattern><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L6 3L0 6z" fill="#fff"/></marker></defs>
+<circle id="zone" fill="#ffe14a" fill-opacity=".28" stroke="#ffe14a" stroke-width=".3"/><g id="trail"></g><g id="men"></g>
+<g id="ball"><circle r="1.25" fill="#ffe14a" stroke="#10231a" stroke-width=".35"/></g>`;
+$('men').innerHTML=Object.keys(P).map(k=>`<g class="tk" id="t-${k}" tabindex="0" role="button"><circle r="3.6" fill="transparent"/><circle r="2.3" fill="${P[k][1]=='u'?'#c8102e':'url(#str)'}" stroke="${P[k][1]=='u'?'#fff':'#10231a'}" stroke-width=".45"/><text y="5.2"></text></g>`).join('');
+const T=k=>$('t-'+k),nm=k=>k=='LWX'?LW[st.lw][0]:P[k][0],role=k=>k=='LWX'?LW[st.lw][1]:P[k][4];
+let zoom=1;
+const put=(el,p)=>el.style.transform=`translate(${p[0]}px,${p[1]}px) scale(${zoom})`;
+// nudge crowded players apart so every name can be read
+function spread(p,key){const ks=Object.keys(p);for(let n=0;n<60;n++)for(let i=0;i<ks.length;i++)for(let j=0;j<i;j++){
+ const a=p[ks[i]],b=p[ks[j]],full=key.includes(ks[i])&&key.includes(ks[j]),w=(full?7.6:5)*zoom,h=(full?6:4.8)*zoom;
+ const x=(a[0]-b[0])/w||.01,y=(a[1]-b[1])/h||.01,d=Math.hypot(x,y);if(d>=1)continue;
+ const m=(1-d)/d/2;a[0]+=x*m*w;a[1]+=y*m*h;b[0]-=x*m*w;b[1]-=y*m*h}
+ for(const k of ks)p[k]=[Math.max(0,Math.min(68,p[k][0])),Math.max(2,Math.min(103,p[k][1]))]}
+function frame(i){const p={};for(const k in P)p[k]=[P[k][2],P[k][3]];let b=null;
+ if(v>0&&v<6){const c=B[v-1];for(let j=0;j<=Math.min(i,2);j++){Object.assign(p,c.st[j][1]);b=c.st[j][2]}
+  if(i>2){const o=c.op[st.pick[c.id]];Object.assign(p,o[1]);b=o[2]}
+ for(const k in p)p[k]=[...p[k]];spread(p,B[v-1].key.split(' '))}return[p,b]}
+function board(){
+ const c=v>0&&v<6?B[v-1]:null;const m=c&&(c.cam.length?c.cam:[-3,c.cam,74]);zoom=c?m[2]/74:1;
+ svg.setAttribute('viewBox',c?`${m[0]} ${m[1]} ${m[2]} ${m[2]*.865}`:'-3 -3 74 111');$('stage').classList.toggle('battle',!!c);
+ [pos,ball]=frame(step);[prev,pball]=step?frame(step-1):[pos,ball];
+ const key=c?c.key.split(' '):Object.keys(P);let tr='';
+ const line=(a,b,s)=>tr+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" ${s}/>`;
+ for(const k in P){const t=T(k),on=key.includes(k);put(t,pos[k]);t.style.opacity=on?1:.4;t.lastChild.textContent=on?nm(k):'';
+  t.classList.toggle('sel',!c&&k==sel);t.setAttribute('aria-label',nm(k).replace('?','')+(P[k][1]=='u'?', United':', Sunderland'));
+  if(on&&step&&Math.hypot(pos[k][0]-prev[k][0],pos[k][1]-prev[k][1])>4)line(prev[k],pos[k],'stroke="#fff" stroke-width=".4" stroke-dasharray="1.2 1" marker-end="url(#ah)"')}
+ if(ball&&step)line(pball,ball,'stroke="#ffe14a" stroke-width=".6"');
+ $('trail').innerHTML=tr;$('ball').style.display=ball?'':'none';if(ball)put($('ball'),ball);
+ const z=$('zone');z.style.display=c&&step>=2?'':'none';if(c){z.setAttribute('cx',c.zone[0]);z.setAttribute('cy',c.zone[1]);z.setAttribute('r',c.zone[2])}
+}
+const resetB='<button class="btn" data-a="reset">Reset players</button>';
+function side(){
+ if(v==0){$('side').innerHTML=`<h2>Four at the back against five</h2><p>United's expected 4-2-3-1 meets a 5-3-2. Sunderland have a spare centre-back. United should have a spare man out wide. Most of the match follows from that trade.</p>
+ <h3 aria-live="polite">${nm(sel).replace('?','')}</h3><p style="min-height:4.5em">${role(sel)}</p><p class="mute">Tap a player to see their job. Drag anyone to try a different shape.</p><div class="row">${resetB}</div>
+ <h3>Who starts on United's left?</h3><div class="row">${Object.keys(LW).map(k=>`<button class="btn" data-lw="${k}" aria-pressed="${k==st.lw}">${k}</button>`).join('')}</div>
+ <h3>Team news</h3><ul><li>United are missing Šeško, Ugarte, Baleba and Yoro. De Ligt is expected to miss out, and Martínez is close to a return (${ln('mu')}, other previews).</li><li>Sunderland are without the suspended Angulo and the injured Xhaka and Brobbey (${ln('an')}).</li><li>Opta's model gives United 51.0%, the draw 24.9% and Sunderland 24.1% (${ln('an')}).</li><li>May's meeting finished 0-0, when United had a different manager (${ln('sk')}).</li></ul>
+ <button class="btn go" data-a="next">Start the first battle</button>`;return}
+ const c=B[v-1],pk=st.pick[c.id],done=step>2,o=done&&c.op[pk];
+ $('side').innerHTML=`<h2>${c.n}</h2><p>${c.idea}</p><p id="cap" aria-live="polite">${done?'<strong>Your call:</strong> '+o[0]+'.':c.st[step][0]}</p>
+ <div class="row"><button class="btn" data-a="back" ${step?'':'disabled'}>Back</button>${step<2?'<button class="btn go" data-a="step">Next move</button>':'<button class="btn" data-a="replay">Replay</button>'}${resetB}</div>
+ ${step>=2?`<h3>${c.who}</h3>${c.op.map((x,i)=>`<button class="btn opt" data-op="${i}" aria-pressed="${done&&i==pk}">${x[0]}</button>`).join('')}`:''}
+ ${done?`<div id="verdict"><h3>${['This goes wrong','It might work','The strongest option'][o[3]]}</h3><p>${o[4]}</p><p class="mute">Try the other two to see how they play out.</p></div>`:''}
+ <h3>What to watch for</h3><p>${c.watch}</p><h3>Why it matters here</h3><ul>${c.ev.map(e=>`<li>${e[0]} ${ln(e[1])}</li>`).join('')}</ul>
+ <button class="btn ${step>1?'go':''}" data-a="next">${v<5?'Next: '+B[v].n:'Take it to the match'}</button>`;
+}
+function track(){
+ const n=(id,t)=>st.log.filter(l=>l[0]==id&&l[1]==t).length;let u=0,s=0;
+ const rows=B.map(c=>{const a=n(c.id,'u'),b=n(c.id,'s'),t=a+b;if(a>b)u++;if(b>a)s++;
+ return`<div class="duel"><h3>${c.n}</h3><p>${c.watch}</p><button class="btn u" data-t="u" data-id="${c.id}" aria-label="United won one: ${c.n}">United ${a}</button><button class="btn go" data-t="s" data-id="${c.id}" aria-label="Sunderland won one: ${c.n}">Sunderland ${b}</button><div class="bar"><i style="width:${t?a/t*100:0}%"></i><i style="width:${t?b/t*100:0}%"></i></div></div>`}).join('');
+ const right=B.filter(c=>st.pick[c.id]!=null&&c.op[st.pick[c.id]][3]==2).length;
+ $('track').innerHTML=`<h2>${!st.log.length?'Keep score of the battles':u==s?`Level at ${u}-${s} on battles`:u>s?`United lead ${u}-${s} on battles`:`Sunderland lead ${s}-${u} on battles`}</h2><p>During the match, tap a side whenever it wins one of these moments. Check at half-time whether the tactics match the score.</p><p class="mute">Your tally stays in this browser. Your current picks match the strongest option in ${right} of 5 battles.</p><div class="row"><button class="btn" data-a="undo" ${st.log.length?'':'disabled'}>Undo last</button><button class="btn" data-a="clear" ${st.log.length?'':'disabled'}>Clear tally</button></div>${rows}`;
+}
+function draw(){$('nav').innerHTML=N.map((n,i)=>`<button data-v="${i}" aria-current="${i==v}">${n}</button>`).join('');
+ $('stage').hidden=v==6;$('track').hidden=v!=6;if(v==6)track();else{board();side()}}
+function go(i,push=true){v=i;step=0;draw();const b=$('nav').children[i];$('nav').scrollLeft=b.offsetLeft-60;if(push&&location.hash!='#'+V[i])location.hash=V[i]}
+function act(e){const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.v!=null)return go(+d.v);
+ if(d.lw)st.lw=d.lw,sel='LWX';
+ else if(d.op!=null)st.pick[B[v-1].id]=+d.op,step=3;
+ else if(d.t)st.log.push([d.id,d.t]);
+ else switch(d.a){case'next':go(v+1);scrollTo({top:0});return;case'step':step++;break;case'back':step--;break;case'replay':step=0;break;case'undo':st.log.pop();break;case'clear':st.log=[];break}
+ save();draw();
+ const q=d.op!=null?`[data-op="${d.op}"]`:d.lw?`[data-lw="${d.lw}"]`:d.t?`[data-id="${d.id}"][data-t="${d.t}"]`:`[data-a="${d.a}"]`;
+ (document.querySelector('main '+q+':not(:disabled)')||document.querySelector('main .btn:not(:disabled)'))?.focus({preventScroll:true})}
+$('nav').addEventListener('click',act);document.querySelector('main').addEventListener('click',act);
+const pick=k=>{if(v==0){sel=k;for(const j in P)T(j).classList.toggle('sel',j==k);side()}};
+let dr=null;
+for(const k in P){const t=T(k);t.addEventListener('pointerdown',e=>{dr=k;t.setPointerCapture(e.pointerId);t.classList.add('drag');pick(k)});
+ t.addEventListener('pointermove',e=>{if(dr!=k)return;const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());pos[k]=[Math.max(0,Math.min(68,q.x)),Math.max(0,Math.min(105,q.y))];put(t,pos[k])});
+ for(const n of['pointerup','pointercancel'])t.addEventListener(n,()=>{dr=null;t.classList.remove('drag')});
+ t.addEventListener('keydown',e=>{const m={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[e.key];
+  if(m){e.preventDefault();pos[k]=[Math.max(0,Math.min(68,pos[k][0]+m[0])),Math.max(0,Math.min(105,pos[k][1]+m[1]))];put(t,pos[k])}else if(e.key=='Enter'||e.key==' '){e.preventDefault();pick(k)}})}
+const fromHash=()=>{const i=V.indexOf(location.hash.slice(1));go(i<0?0:i,false)};
+addEventListener('hashchange',()=>{if(V[v]!=location.hash.slice(1))fromHash()});
+$('src').innerHTML='Sources: '+Object.keys(S).map(ln).join(', ')+'.';
+fromHash();
+}</script></body></html>
